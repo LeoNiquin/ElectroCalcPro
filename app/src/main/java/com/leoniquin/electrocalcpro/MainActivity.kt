@@ -385,28 +385,80 @@ private fun ModulePage(title: String) {
     var records by remember { mutableStateOf(decodeRecords(prefs.getString("records", "[]") ?: "[]")) }
     var name by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf("") }
-    val description = when (title) {
-        "Voladuras" -> "Documenta proyecto, nivel, frente y responsable. No incluye instrucciones de iniciación."
-        "Sistemas" -> "Identifica equipos eléctricos o electrónicos por fabricante, modelo y número de serie."
-        "Inventario" -> "Controla herramientas, equipos, cantidades, estado y mantenimiento."
-        "Seguridad" -> "Registra inspecciones, permisos, observaciones y acciones correctivas."
-        "Informes" -> "Consulta los registros guardados para preparar reportes documentales."
-        else -> "Consulta el historial de registros almacenados en este dispositivo."
+    var expandedInfo by remember(title) { mutableStateOf(-1) }
+
+    val info: List<Triple<String, String, String>> = when (title) {
+        "Voladuras" -> listOf(
+            Triple("Documentación y alcance", "Consulta general para organizar documentación y trazabilidad de seguridad. No reemplaza capacitación, autorización ni supervisión de personal competente.", "Mantén disponibles evaluaciones de riesgos, autorizaciones, responsables, planos aprobados y registros de inspección."),
+            Triple("Control de seguridad", "Antes de cualquier actividad, la organización debe verificar evaluación de riesgos vigente, personal autorizado, área controlada y coordinación con seguridad.", "Si falta autorización o existe una condición insegura, detén la actividad y comunícalo al responsable. Esta app no proporciona instrucciones, secuencias, conexiones ni cálculos para manipular o iniciar explosivos."),
+            Triple("Señalización y área restringida", "La delimitación, señalización, control de acceso y comunicación de emergencias deben estar definidos por el plan aprobado y la normativa aplicable.", "No ingreses a un área restringida ni retires barreras por cuenta propia. Sigue las indicaciones del responsable autorizado."),
+            Triple("Incidentes y reporte", "Toda anomalía, condición insegura o incidente debe comunicarse inmediatamente y documentarse según el procedimiento de la empresa.", "Registra fecha, lugar, descripción objetiva, personas notificadas y acciones correctivas. No alteres evidencias.")
+        )
+        "Sistemas" -> listOf(
+            Triple("Sistema monofásico", "Una instalación monofásica normalmente distribuye energía mediante fase y neutro; la puesta a tierra cumple una función de protección y no debe usarse como conductor de trabajo.", "Identifica tensión nominal, frecuencia, esquema de conexión, sección de conductores y protecciones antes de intervenir."),
+            Triple("Sistema trifásico", "Utiliza tres fases, con o sin neutro según el diseño. Es común en motores, equipos industriales y cargas de mayor potencia.", "Verifica secuencia de fases, tensión entre fases, balance de cargas, protección del motor y datos de placa."),
+            Triple("Puesta a tierra", "La puesta a tierra y la unión equipotencial ayudan a limitar tensiones peligrosas y facilitan la actuación de las protecciones.", "No elimines ni puentes conductores de protección. Las mediciones deben realizarse con instrumentos adecuados y por personal competente."),
+            Triple("Protecciones eléctricas", "Interruptores termomagnéticos, diferenciales, fusibles y relés cumplen funciones distintas. Su selección depende de la carga, conductores y esquema de instalación.", "No aumentes la capacidad de un interruptor para evitar disparos sin investigar la causa. Una protección sobredimensionada puede dejar conductores sin protección."),
+            Triple("Motores y tableros", "Los motores tienen datos de tensión, corriente, potencia y frecuencia en su placa. Los tableros deben estar identificados, cerrados y protegidos contra contactos accidentales.", "Antes del mantenimiento aplica el procedimiento de aislamiento de energías y confirma ausencia de tensión con equipo apropiado.")
+        )
+        "Inventario" -> listOf(
+            Triple("Herramientas manuales", "Alicates aislados, destornilladores, llaves, cortacables y pelacables deben ser adecuados para la tarea y mantenerse en buen estado.", "Retira herramientas con aislamiento dañado, grietas, deformaciones o piezas sueltas."),
+            Triple("Instrumentos de medición", "Multímetros, pinzas amperimétricas, detectores de tensión y medidores de aislamiento permiten verificar distintas magnitudes.", "Comprueba categoría de medición, tensión máxima, estado de puntas, fusibles y calibración. Usa cada instrumento según su manual."),
+            Triple("Equipos de protección", "Casco, lentes, guantes apropiados, calzado, protección auditiva y ropa de trabajo se seleccionan según la evaluación de riesgos.", "Inspecciona antes de usar y reemplaza equipos dañados. Los EPP no sustituyen controles de ingeniería ni procedimientos seguros."),
+            Triple("Cables y materiales", "Conductores, terminales, canalizaciones y conectores deben corresponder al ambiente, corriente, tensión y condiciones mecánicas.", "Verifica sección, material, aislamiento, temperatura admisible y compatibilidad de terminales. Almacena materiales protegidos de humedad y golpes."),
+            Triple("Mantenimiento y control", "Un inventario útil identifica cada artículo, ubicación, responsable, condición, fecha de revisión y próxima inspección.", "El registro opcional de esta pantalla permite documentar entradas, salidas, mantenimiento, reparación o baja.")
+        )
+        "Seguridad" -> listOf(
+            Triple("Desenergización y bloqueo", "Antes de intervenir, identifica las fuentes de energía, informa al personal afectado y aplica el procedimiento de bloqueo y etiquetado de la empresa.", "Aísla las fuentes y verifica ausencia de tensión con un comprobador adecuado. Nunca confíes únicamente en un interruptor apagado."),
+            Triple("Riesgo eléctrico", "El contacto directo o indirecto, arco eléctrico, energía almacenada y ambientes húmedos pueden producir lesiones graves.", "Mantén distancias y barreras apropiadas, usa herramientas y EPP adecuados y evita trabajos energizados sin procedimiento autorizado y personal calificado."),
+            Triple("Inspección del área", "Revisa orden y limpieza, iluminación, humedad, cables expuestos, tableros, señalización, accesos y condiciones del entorno.", "Señaliza y reporta peligros que no puedan controlarse de forma segura. Corrige solo aquello para lo que estés autorizado."),
+            Triple("EPP y herramientas", "El equipo de protección debe seleccionarse según el peligro y mantenerse limpio, completo y en condiciones de servicio.", "Inspecciona guantes, lentes, casco, calzado, ropa y herramientas antes de cada uso. No uses equipos dañados."),
+            Triple("Emergencias", "Conoce el plan de emergencia, rutas de evacuación, medios de comunicación y ubicación de equipos de respuesta.", "No toques a una persona que pueda seguir en contacto con electricidad hasta aislar la energía. Activa la respuesta de emergencia y solicita ayuda médica.")
+        )
+        else -> emptyList()
     }
+
     val visibleRecords = if (title == "Historial" || title == "Informes") records else records.filter { it.module == title }
     Text(title.uppercase(), color = MiningYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
     Text(title, color = White, fontSize = 28.sp, fontWeight = FontWeight.Black)
     Spacer(Modifier.height(8.dp))
-    Text(description, color = SoftGray, fontSize = 13.sp)
+
+    if (info.isNotEmpty()) {
+        Text("GUÍA E INFORMACIÓN", color = MiningYellow, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("Contenido de consulta disponible sin crear registros.", color = SoftGray, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        info.forEachIndexed { index, item ->
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { expandedInfo = if (expandedInfo == index) -1 else index },
+                colors = CardDefaults.cardColors(containerColor = if (expandedInfo == index) Panel else CardGray),
+                shape = RoundedCornerShape(15.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.first, color = MiningYellow, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Icon(if (expandedInfo == index) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = MiningYellow)
+                    }
+                    Text(item.second, color = White, fontSize = 13.sp)
+                    if (expandedInfo == index) {
+                        HorizontalDivider(color = SoftGray.copy(alpha = 0.25f))
+                        Text("PUNTOS IMPORTANTES", color = MiningYellow, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(item.third, color = SoftGray, fontSize = 12.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
     if (title != "Historial" && title != "Informes") {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+        Text("REGISTRO OPCIONAL", color = MiningYellow, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("Guarda observaciones o controles cuando lo necesites.", color = SoftGray, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("NUEVO REGISTRO", color = MiningYellow, fontWeight = FontWeight.Bold)
-                OutlinedTextField(name, { name = it }, label = { Text("Nombre / identificación") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(detail, { detail = it }, label = { Text("Detalle / observación") },
-                    minLines = 3, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("Nombre / identificación") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(detail, { detail = it }, label = { Text("Detalle / observación") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     if (name.isNotBlank()) {
                         val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
@@ -425,10 +477,11 @@ private fun ModulePage(title: String) {
             }
         }
     }
+
     Spacer(Modifier.height(18.dp))
     Text("REGISTROS GUARDADOS (" + visibleRecords.size + ")", color = MiningYellow, fontWeight = FontWeight.Bold, fontSize = 12.sp)
     if (visibleRecords.isEmpty()) {
-        Text("Todavía no hay registros. Los que guardes aparecerán aquí.", color = SoftGray, modifier = Modifier.padding(vertical = 14.dp))
+        Text("No hay registros guardados todavía.", color = SoftGray, modifier = Modifier.padding(vertical = 14.dp))
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             visibleRecords.forEach { record ->
@@ -447,13 +500,13 @@ private fun ModulePage(title: String) {
         Button(onClick = {
             val ok = exportReportPdf(context, records)
             Toast.makeText(context, if (ok) "Informe PDF guardado en Documentos/ElectroCalcPro" else "No se pudo generar el PDF", Toast.LENGTH_LONG).show()
-        }, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = MiningYellow, contentColor = Graphite)) {
+        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MiningYellow, contentColor = Graphite)) {
             Icon(Icons.Filled.PictureAsPdf, null)
             Spacer(Modifier.width(8.dp))
             Text("EXPORTAR INFORME PDF", fontWeight = FontWeight.Bold)
         }
     }
-    Spacer(Modifier.height(12.dp))
-    Text("Módulo de documentación, inventario e inspección. No controla, calcula ni activa circuitos de iniciación.", color = SoftGray, fontSize = 11.sp)
+    if (title == "Voladuras") {
+        Text("Contenido exclusivamente informativo y de seguridad. No incluye instrucciones operativas para manipular, conectar o iniciar explosivos.", color = SoftGray, fontSize = 11.sp)
+    }
 }
