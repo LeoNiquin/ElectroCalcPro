@@ -15,6 +15,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -203,30 +209,88 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, onLogout: (
     }
 }
 
+private data class SavedRecord(val title: String, val detail: String, val module: String, val date: String)
+
+private fun decodeRecords(raw: String): List<SavedRecord> = try {
+    val array = JSONArray(raw)
+    (0 until array.length()).map { i ->
+        val item = array.getJSONObject(i)
+        SavedRecord(item.optString("title"), item.optString("detail"), item.optString("module"), item.optString("date"))
+    }
+} catch (_: Exception) { emptyList() }
+
+private fun encodeRecords(records: List<SavedRecord>): String {
+    val array = JSONArray()
+    records.forEach { r ->
+        array.put(JSONObject().put("title", r.title).put("detail", r.detail).put("module", r.module).put("date", r.date))
+    }
+    return array.toString()
+}
+
 @Composable
 private fun ModulePage(title: String) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("electrocalc_records", android.content.Context.MODE_PRIVATE) }
+    var records by remember { mutableStateOf(decodeRecords(prefs.getString("records", "[]") ?: "[]")) }
+    var name by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf("") }
     val description = when (title) {
-        "Voladuras" -> "Registro documental por proyecto, nivel, frente, fecha y responsable."
-        "Sistemas" -> "Identificación y trazabilidad de sistemas eléctricos y electrónicos."
-        "Inventario" -> "Control de equipos, números de serie, calibraciones y mantenimiento."
-        "Seguridad" -> "Inspecciones, permisos, observaciones y evidencias."
-        "Informes" -> "Preparación de reportes documentales e historial exportable."
-        else -> "Consulta de registros y cambios documentados."
+        "Voladuras" -> "Documenta proyecto, nivel, frente y responsable. No incluye instrucciones de iniciación."
+        "Sistemas" -> "Identifica equipos eléctricos o electrónicos por fabricante, modelo y número de serie."
+        "Inventario" -> "Controla herramientas, equipos, cantidades, estado y mantenimiento."
+        "Seguridad" -> "Registra inspecciones, permisos, observaciones y acciones correctivas."
+        "Informes" -> "Consulta los registros guardados para preparar reportes documentales."
+        else -> "Consulta el historial de registros almacenados en este dispositivo."
     }
+    val visibleRecords = if (title == "Historial" || title == "Informes") records else records.filter { it.module == title }
     Text(title.uppercase(), color = MiningYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-    Spacer(Modifier.height(10.dp))
     Text(title, color = White, fontSize = 28.sp, fontWeight = FontWeight.Black)
-    Spacer(Modifier.height(14.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.Construction, null, tint = MiningYellow, modifier = Modifier.size(34.dp))
-            Text(description, color = SoftGray, fontSize = 14.sp)
-            HorizontalDivider(color = CardGray)
-            Text("Siguiente etapa: formularios, base de datos local y reportes PDF.",
-                color = MiningYellow, fontSize = 12.sp)
+    Spacer(Modifier.height(8.dp))
+    Text(description, color = SoftGray, fontSize = 13.sp)
+    if (title != "Historial" && title != "Informes") {
+        Spacer(Modifier.height(16.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("NUEVO REGISTRO", color = MiningYellow, fontWeight = FontWeight.Bold)
+                OutlinedTextField(name, { name = it }, label = { Text("Nombre / identificación") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(detail, { detail = it }, label = { Text("Detalle / observación") },
+                    minLines = 3, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    if (name.isNotBlank()) {
+                        val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
+                        val updated = listOf(SavedRecord(name.trim(), detail.trim(), title, date)) + records
+                        records = updated
+                        prefs.edit().putString("records", encodeRecords(updated)).apply()
+                        name = ""
+                        detail = ""
+                    }
+                }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = MiningYellow, contentColor = Graphite)) {
+                    Icon(Icons.Filled.Save, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("GUARDAR REGISTRO", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
-    Spacer(Modifier.height(14.dp))
-    Text("Módulo destinado a documentación, inventario e inspección. No controla ni calcula circuitos de iniciación.",
-        color = SoftGray, fontSize = 11.sp)
+    Spacer(Modifier.height(18.dp))
+    Text("REGISTROS GUARDADOS (" + visibleRecords.size + ")", color = MiningYellow, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    if (visibleRecords.isEmpty()) {
+        Text("Todavía no hay registros. Los que guardes aparecerán aquí.", color = SoftGray, modifier = Modifier.padding(vertical = 14.dp))
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            visibleRecords.forEach { record ->
+                Card(colors = CardDefaults.cardColors(containerColor = CardGray), shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(record.title, color = White, fontWeight = FontWeight.Bold)
+                        if (record.detail.isNotBlank()) Text(record.detail, color = SoftGray, fontSize = 13.sp)
+                        Text(record.module + " • " + record.date, color = MiningYellow, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text("Módulo de documentación, inventario e inspección. No controla, calcula ni activa circuitos de iniciación.", color = SoftGray, fontSize = 11.sp)
 }
