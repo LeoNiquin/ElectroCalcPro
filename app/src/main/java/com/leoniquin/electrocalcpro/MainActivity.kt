@@ -379,6 +379,16 @@ private fun exportReportPdf(context: android.content.Context, records: List<Save
 }
 
 @Composable
+private fun MeasureReadout(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = CardGray), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, color = SoftGray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(value.ifBlank { "—" }, color = MiningYellow, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+@Composable
 private fun ModulePage(title: String) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("electrocalc_records", android.content.Context.MODE_PRIVATE) }
@@ -465,21 +475,34 @@ private fun ModulePage(title: String) {
 
     if (title == "Voladuras") {
         Spacer(Modifier.height(12.dp))
-        Text("FICHA DOCUMENTAL DEL DISEÑO APROBADO", color = MiningYellow, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text("Transcribe los datos únicamente desde el documento técnico aprobado. La aplicación no calcula, ajusta ni valida medidas de voladura.", color = SoftGray, fontSize = 12.sp)
-        Spacer(Modifier.height(8.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("CALCULADORA · REGISTRO DE MEDIDAS", color = MiningYellow, fontSize = 14.sp, fontWeight = FontWeight.Black)
+        Text("Ingresa y consulta los valores tal como aparecen en el diseño técnico autorizado. Esta pantalla no genera medidas ni progresiones automáticas.", color = SoftGray, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("PANTALLA DE VALORES", color = MiningYellow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasureReadout("ARRANQUE", arranqueRecord, Modifier.weight(1f))
+                    MeasureReadout("ROMPE BOCA", rompeBocaRecord, Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasureReadout("AYUDAS", ayudasRecord, Modifier.weight(1f))
+                    MeasureReadout("CUADRADORES", cuadradoresRecord, Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasureReadout("TECHO", techoRecord, Modifier.weight(1f))
+                    MeasureReadout("PISO", pisoRecord, Modifier.weight(1f))
+                }
+                HorizontalDivider(color = SoftGray.copy(alpha = 0.25f))
+                Text("INGRESO MANUAL DE DATOS APROBADOS", color = MiningYellow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 OutlinedTextField(approvedDesign, { approvedDesign = it }, label = { Text("Código / nombre del diseño aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(designReference, { designReference = it }, label = { Text("Documento o versión de referencia") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("MEDIDAS TRANSCRITAS DEL DOCUMENTO", color = MiningYellow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Registra cada dato tal como figura en el diseño autorizado. No se realizan comparaciones ni recomendaciones automáticas.", color = SoftGray, fontSize = 11.sp)
-                OutlinedTextField(arranqueRecord, { arranqueRecord = it }, label = { Text("Arranque — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(rompeBocaRecord, { rompeBocaRecord = it }, label = { Text("Rompe boca — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(ayudasRecord, { ayudasRecord = it }, label = { Text("Ayudas — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(cuadradoresRecord, { cuadradoresRecord = it }, label = { Text("Cuadradores — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(techoRecord, { techoRecord = it }, label = { Text("Techo — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(pisoRecord, { pisoRecord = it }, label = { Text("Piso — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(arranqueRecord, { arranqueRecord = it }, label = { Text("Arranque — valor del documento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(rompeBocaRecord, { rompeBocaRecord = it }, label = { Text("Rompe boca — valor del documento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(ayudasRecord, { ayudasRecord = it }, label = { Text("Ayudas — valor del documento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(cuadradoresRecord, { cuadradoresRecord = it }, label = { Text("Cuadradores — valor del documento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(techoRecord, { techoRecord = it }, label = { Text("Techo — valor del documento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(pisoRecord, { pisoRecord = it }, label = { Text("Piso — valor del documento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(authorizedReviewer, { authorizedReviewer = it }, label = { Text("Responsable autorizado que revisó") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Button(
                     onClick = {
