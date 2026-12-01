@@ -1,11 +1,6 @@
 package com.leoniquin.electrocalcpro
 
 import android.os.Bundle
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.MobileAds
-import androidx.compose.ui.viewinterop.AndroidView
 import android.content.ContentValues
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -54,7 +49,6 @@ private val White = Color(0xFFF5F6F7)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        MobileAds.initialize(this) {}
         setContent { ElectroCalcProApp() }
     }
 }
@@ -178,26 +172,11 @@ private fun LoginScreen(onContinue: () -> Unit) {
 }
 
 @Composable
-private fun BannerAd() {
-    AndroidView(
-        modifier = Modifier.fillMaxWidth().height(50.dp),
-        factory = { context ->
-            AdView(context).apply {
-                setAdSize(AdSize.BANNER)
-                adUnitId = "ca-app-pub-3940256099942544/6300978111"
-                loadAd(AdRequest.Builder().build())
-            }
-        }
-    )
-}
-
-@Composable
 private fun MainScreen(selected: String, onSelect: (String) -> Unit, onLogout: () -> Unit) {
     Scaffold(
         containerColor = Graphite,
         bottomBar = {
             Column {
-                BannerAd()
                 NavigationBar(containerColor = Panel) {
                 val tabs = listOf("Inicio", "Voladuras", "Seguridad", "Informes")
                 tabs.forEach { tab ->
