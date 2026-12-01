@@ -105,6 +105,7 @@ internal fun BrandHeader() {
         Column {
             Text("ElectroCalcPro", color = White, fontSize = 23.sp, fontWeight = FontWeight.Black)
             Text("MINING TECHNOLOGY", color = SoftGray, fontSize = 10.sp, letterSpacing = 2.sp)
+            Text("CREADO POR LEO NIQUIN", color = MiningYellow, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
     }
 }
