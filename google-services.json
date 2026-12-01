@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "552380701814",
+    "project_id": "electrocalcpro-4d5c6",
+    "storage_bucket": "electrocalcpro-4d5c6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:552380701814:android:b83ef5aceb8bd32768d357",
+        "android_client_info": {
+          "package_name": "com.leoniquin.electrocalcpro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQU-7L3dqh0mS4M2ua29g4YuAJwXy-l5w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
