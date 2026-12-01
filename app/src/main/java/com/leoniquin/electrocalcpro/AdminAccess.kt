@@ -22,16 +22,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
 internal const val ELECTRO_ORG_ID = "electrocalcpro"
-internal val ELECTRO_MODULES = linkedMapOf(
-    "calculadora" to "Calculadora eléctrica",
-    "voladuras" to "Voladuras (documentación)",
-    "sistemas" to "Sistemas",
-    "inventario" to "Inventario",
-    "seguridad" to "Seguridad",
-    "informes" to "Informes",
-    "historial" to "Historial"
-)
-
 internal data class MemberAccess(
     val uid: String,
     val displayName: String,
@@ -144,7 +134,6 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
         db.collection("organizations").document(ELECTRO_ORG_ID).collection("members").get()
             .addOnSuccessListener { snap ->
                 members = snap.documents.map { d ->
-                    @Suppress("UNCHECKED_CAST")
                     ManagedMember(
                         d.id, d.getString("displayName") ?: "",
                         d.getString("email") ?: "", d.getString("role") ?: "worker",
@@ -211,7 +200,7 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
                                                     result.user?.delete()
                                                     workerAuth.signOut()
                                                     loading = false
-                                                    message = "No se guardaron los permisos. Cuenta cancelada: ${e.localizedMessage ?: "error"}"
+                                                    message = "No se pudo guardar el trabajador en Firestore. Cuenta cancelada: ${e.localizedMessage ?: "error"}"
                                                 }
                                         }
                                     }
