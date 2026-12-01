@@ -229,6 +229,7 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, onLogout: (
                 }
                 Spacer(Modifier.height(18.dp))
                 val modules = listOf(
+                    "Calculadora" to Icons.Filled.Calculate,
                     "Voladuras" to Icons.Filled.Assignment,
                     "Sistemas" to Icons.Filled.Memory,
                     "Inventario" to Icons.Filled.Inventory2,
@@ -254,6 +255,8 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, onLogout: (
                     }
                     Spacer(Modifier.height(12.dp))
                 }
+            } else if (selected == "Calculadora") {
+                ElectricCalculatorScreen()
             } else {
                 ModulePage(selected)
             }
