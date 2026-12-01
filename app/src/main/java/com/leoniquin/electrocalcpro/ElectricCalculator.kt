@@ -29,6 +29,11 @@ fun ElectricCalculatorScreen() {
     var hours by remember { mutableStateOf("") }
     var length by remember { mutableStateOf("") }
     var section by remember { mutableStateOf("") }
+    var resistanceOne by remember { mutableStateOf("") }
+    var resistanceTwo by remember { mutableStateOf("") }
+    var conversionValue by remember { mutableStateOf("") }
+    var conversionType by remember { mutableStateOf("kW a W") }
+    var tariff by remember { mutableStateOf("0.70") }
     var conductor by remember { mutableStateOf("Cobre") }
     var phases by remember { mutableStateOf("Monofásico") }
     var result by remember { mutableStateOf("Ingresa los valores y pulsa CALCULAR.") }
@@ -87,6 +92,49 @@ fun ElectricCalculatorScreen() {
                     formula = "Energía (kWh) = Potencia (kW) × Tiempo (h)"
                 } else result = "Ingresa potencia en kW y tiempo en horas."
             }
+            "Resistencias" -> {
+                val r1 = resistanceOne.toDoubleOrNull()
+                val r2 = resistanceTwo.toDoubleOrNull()
+                if (r1 != null && r2 != null && r1 > 0 && r2 > 0) {
+                    val series = r1 + r2
+                    val parallel = (r1 * r2) / (r1 + r2)
+                    result = "En serie: %.3f Ω\\nEn paralelo: %.3f Ω".format(series, parallel)
+                    formula = "Serie: Rₜ = R₁ + R₂\\nParalelo: Rₜ = (R₁ × R₂) / (R₁ + R₂)"
+                } else result = "Ingresa dos resistencias mayores que cero."
+            }
+            "Conversiones" -> {
+                val value = conversionValue.toDoubleOrNull()
+                if (value == null || value < 0) result = "Ingresa un valor numérico válido."
+                else {
+                    val converted = when (conversionType) {
+                        "kW a W" -> value * 1000.0
+                        "W a kW" -> value / 1000.0
+                        "kWh a Wh" -> value * 1000.0
+                        "Wh a kWh" -> value / 1000.0
+                        "A a mA" -> value * 1000.0
+                        "mA a A" -> value / 1000.0
+                        "kΩ a Ω" -> value * 1000.0
+                        "Ω a kΩ" -> value / 1000.0
+                        "V a mV" -> value * 1000.0
+                        else -> value / 1000.0
+                    }
+                    val target = when (conversionType) {
+                        "kW a W" -> "W"; "W a kW" -> "kW"; "kWh a Wh" -> "Wh"; "Wh a kWh" -> "kWh"
+                        "A a mA" -> "mA"; "mA a A" -> "A"; "kΩ a Ω" -> "Ω"; "Ω a kΩ" -> "kΩ"
+                        "V a mV" -> "mV"; else -> "V"
+                    }
+                    result = "%.6g %s".format(converted, target)
+                    formula = "Conversión de unidades: $conversionType"
+                }
+            }
+            "Costo" -> {
+                if (p != null && h != null && tariff.toDoubleOrNull() != null && p >= 0 && h >= 0 && tariff.toDouble() >= 0) {
+                    val kwh = p * h
+                    val cost = kwh * tariff.toDouble()
+                    result = "Consumo: %.3f kWh\\nCosto estimado: S/ %.2f".format(kwh, cost)
+                    formula = "Consumo = kW × horas\\nCosto = kWh × tarifa (S/ por kWh)"
+                } else result = "Ingresa potencia (kW), horas y tarifa válida en S/ por kWh."
+            }
             "Caída de tensión" -> {
                 if (i != null && l != null && a != null && i >= 0 && l > 0 && a > 0) {
                     val rho = if (conductor == "Cobre") 0.0175 else 0.0282
@@ -107,12 +155,16 @@ fun ElectricCalculatorScreen() {
         Text("Herramientas del electricista", color = CalcText, fontSize = 25.sp, fontWeight = FontWeight.Black)
         Text("Cálculos rápidos con fórmulas y unidades visibles.", color = CalcMuted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Ley de Ohm", "Potencia", "Energía", "Caída de tensión").forEach { item ->
-                FilterChip(selected = mode == item, onClick = { mode = item; result = "Ingresa los valores y pulsa CALCULAR."; formula = "" },
-                    label = { Text(item, fontSize = 10.sp) }, colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = CalcYellow, selectedLabelColor = CalcBg,
-                        labelColor = CalcText
-                    ))
+            listOf("Ley de Ohm", "Potencia", "Energía", "Caída de tensión", "Resistencias", "Conversiones", "Costo").chunked(3).forEach { chipRow ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    chipRow.forEach { item ->
+                        FilterChip(selected = mode == item, onClick = { mode = item; result = "Ingresa los valores y pulsa CALCULAR."; formula = "" },
+                            label = { Text(item, fontSize = 9.sp) }, colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CalcYellow, selectedLabelColor = CalcBg,
+                                labelColor = CalcText
+                            ))
+                    }
+                }
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = CalcPanel), shape = RoundedCornerShape(18.dp)) {
@@ -133,6 +185,20 @@ fun ElectricCalculatorScreen() {
                     "Energía" -> {
                         CalcInput("Potencia (kW)", power) { power = it }
                         CalcInput("Tiempo de uso (horas)", hours) { hours = it }
+                    }
+                    "Resistencias" -> {
+                        CalcInput("Resistencia 1 (Ω)", resistanceOne) { resistanceOne = it }
+                        CalcInput("Resistencia 2 (Ω)", resistanceTwo) { resistanceTwo = it }
+                        Text("Calcula la resistencia equivalente en serie y paralelo.", color = CalcMuted, fontSize = 11.sp)
+                    }
+                    "Conversiones" -> {
+                        CalcInput("Valor", conversionValue) { conversionValue = it }
+                        CalcChoice("Conversión", conversionType, listOf("kW a W", "W a kW", "kWh a Wh", "Wh a kWh", "A a mA", "mA a A", "kΩ a Ω", "Ω a kΩ", "V a mV", "mV a V")) { conversionType = it }
+                    }
+                    "Costo" -> {
+                        CalcInput("Potencia del equipo (kW)", power) { power = it }
+                        CalcInput("Horas de uso", hours) { hours = it }
+                        CalcInput("Tarifa (S/ por kWh)", tariff) { tariff = it }
                     }
                     "Caída de tensión" -> {
                         CalcInput("Voltaje del circuito (V, opcional)", voltage) { voltage = it }
