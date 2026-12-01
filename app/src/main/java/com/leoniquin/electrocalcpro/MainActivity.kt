@@ -546,7 +546,10 @@ private fun ModulePage(title: String) {
     }
 
     Spacer(Modifier.height(18.dp))
-    Text("REGISTROS GUARDADOS (" + visibleRecords.size + ")", color = MiningYellow, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    Text(
+        (if (title == "Voladuras") "FICHAS TÉCNICAS GUARDADAS (" else "REGISTROS GUARDADOS (") + visibleRecords.size + ")",
+        color = MiningYellow, fontWeight = FontWeight.Bold, fontSize = 12.sp
+    )
     if (visibleRecords.isEmpty()) {
         Text("No hay registros guardados todavía.", color = SoftGray, modifier = Modifier.padding(vertical = 14.dp))
     } else {
