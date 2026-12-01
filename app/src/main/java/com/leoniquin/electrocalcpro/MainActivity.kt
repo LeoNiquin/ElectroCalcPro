@@ -84,7 +84,7 @@ private fun ElectroCalcProApp() {
 }
 
 @Composable
-private fun BrandHeader() {
+internal fun BrandHeader() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = MiningYellow, shape = RoundedCornerShape(15.dp), modifier = Modifier.size(52.dp)) {
             Box(contentAlignment = Alignment.Center) {
