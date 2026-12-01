@@ -37,12 +37,8 @@ internal data class MemberAccess(
     val displayName: String,
     val email: String,
     val role: String,
-    val active: Boolean,
-    val modules: Map<String, Boolean>
-) {
-    fun canOpen(module: String): Boolean =
-        role == "admin" || modules[module.lowercase()] == true
-}
+    val active: Boolean
+)
 
 @Composable
 internal fun CloudLoginScreen(onLogin: (MemberAccess) -> Unit) {
@@ -89,13 +85,11 @@ internal fun CloudLoginScreen(onLogin: (MemberAccess) -> Unit) {
                                                     auth.signOut()
                                                     message = "Cuenta sin autorización. Contacta al administrador."
                                                 } else {
-                                                    @Suppress("UNCHECKED_CAST")
-                                                    val perms = (doc.get("modules") as? Map<String, Boolean>) ?: emptyMap()
                                                     onLogin(MemberAccess(
                                                         uid, doc.getString("displayName") ?: "",
                                                         doc.getString("email") ?: email.trim(),
                                                         doc.getString("role") ?: "worker",
-                                                        doc.getBoolean("active") ?: false, perms
+                                                        doc.getBoolean("active") ?: false
                                                     ))
                                                 }
                                             }
@@ -131,8 +125,7 @@ private data class ManagedMember(
     val displayName: String,
     val email: String,
     val role: String,
-    val active: Boolean,
-    val modules: Map<String, Boolean>
+    val active: Boolean
 )
 
 @Composable
@@ -145,7 +138,6 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var selectedModules by remember { mutableStateOf(ELECTRO_MODULES.keys.associateWith { true }) }
 
     fun loadMembers() {
         loading = true
@@ -157,7 +149,6 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
                         d.id, d.getString("displayName") ?: "",
                         d.getString("email") ?: "", d.getString("role") ?: "worker",
                         d.getBoolean("active") ?: false,
-                        (d.get("modules") as? Map<String, Boolean>) ?: emptyMap()
                     )
                 }.filter { it.role != "admin" }
                 loading = false
@@ -180,22 +171,12 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
                 OutlinedTextField(email, { email = it }, label = { Text("Correo de acceso") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(password, { password = it }, label = { Text("Contraseña inicial (mínimo 8)") },
                     singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                Text("PERMISOS DE MÓDULOS", color = Color(0xFFADB5BD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                ELECTRO_MODULES.forEach { (key, label) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = selectedModules[key] == true, onCheckedChange = { checked ->
-                            selectedModules = selectedModules.toMutableMap().also { it[key] = checked }
-                        }, colors = CheckboxDefaults.colors(checkedColor = Color(0xFFFFC329)))
-                        Text(label, color = Color.White, fontSize = 13.sp)
-                    }
-                }
+                Text("Todos los trabajadores tendrán acceso a todos los módulos.", color = Color(0xFFADB5BD), fontSize = 12.sp)
                 Button(
                     onClick = {
                         message = ""
                         if (name.isBlank() || email.isBlank() || password.length < 8) {
                             message = "Completa nombre, correo y contraseña de al menos 8 caracteres."
-                        } else if (selectedModules.values.none { it }) {
-                            message = "Activa al menos un módulo."
                         } else {
                             loading = true
                             try {
@@ -215,7 +196,6 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
                                                 "email" to email.trim(),
                                                 "role" to "worker",
                                                 "active" to true,
-                                                "modules" to selectedModules,
                                                 "createdAt" to FieldValue.serverTimestamp()
                                             )
                                             db.collection("organizations").document(ELECTRO_ORG_ID)
@@ -224,7 +204,7 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
                                                     workerAuth.signOut()
                                                     loading = false
                                                     name = ""; email = ""; password = ""
-                                                    message = "Usuario creado y permisos guardados."
+                                                    message = "Usuario creado. Tiene acceso a todos los módulos."
                                                     loadMembers()
                                                 }
                                                 .addOnFailureListener { e ->
@@ -271,27 +251,11 @@ internal fun AdminPanelScreen(admin: MemberAccess) {
                                 .addOnFailureListener { e -> message = e.localizedMessage ?: "No se pudo actualizar." }
                         }) { Text(if (member.active) "Bloquear" else "Activar", color = Color(0xFFFFC329)) }
                     }
-                    Text("Permisos", color = Color(0xFFADB5BD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    ELECTRO_MODULES.forEach { (key, label) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = member.modules[key] == true,
-                                onCheckedChange = { checked ->
-                                    val updated = member.modules.toMutableMap().also { it[key] = checked }
-                                    db.collection("organizations").document(ELECTRO_ORG_ID).collection("members").document(member.uid)
-                                        .update("modules", updated)
-                                        .addOnSuccessListener { message = "Permisos actualizados."; loadMembers() }
-                                        .addOnFailureListener { e -> message = e.localizedMessage ?: "No se pudo cambiar el permiso." }
-                                },
-                                colors = CheckboxDefaults.colors(checkedColor = Color(0xFFFFC329))
-                            )
-                            Text(label, color = Color.White, fontSize = 12.sp)
-                        }
-                    }
+                    Text("Acceso: todos los módulos habilitados", color = Color(0xFFADB5BD), fontSize = 11.sp)
                 }
             }
         }
         if (message.isNotBlank()) Text(message, color = Color(0xFFFFC329), fontSize = 12.sp)
-        Text("Solo el administrador puede gestionar cuentas. Los trabajadores no pueden cambiar su propio rol ni sus permisos.", color = Color(0xFFADB5BD), fontSize = 11.sp)
+        Text("Solo el administrador puede crear, activar o bloquear cuentas. Todos los trabajadores tienen acceso a los mismos módulos.", color = Color(0xFFADB5BD), fontSize = 11.sp)
     }
 }
