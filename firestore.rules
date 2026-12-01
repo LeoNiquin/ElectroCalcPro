@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid);
+    }
+
+    function isMember(orgId) {
+      return signedIn()
+        && exists(memberPath(orgId))
+        && get(memberPath(orgId)).data.active == true;
+    }
+
+    function isAdmin(orgId) {
+      return isMember(orgId)
+        && get(memberPath(orgId)).data.role == 'admin';
+    }
+
+    function hasModule(orgId, moduleName) {
+      return isAdmin(orgId)
+        || (isMember(orgId)
+          && get(memberPath(orgId)).data.modules[moduleName] == true);
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /organizations/{orgId} {
+      allow read: if isMember(orgId);
+      allow write: if false;
+
+      match /members/{uid} {
+        allow read: if isAdmin(orgId)
+          || (signedIn() && request.auth.uid == uid && isMember(orgId));
+        allow create, update, delete: if isAdmin(orgId);
+      }
+
+      match /records/{recordId} {
+        allow read: if isMember(orgId)
+          && hasModule(orgId, resource.data.module);
+        allow create: if isMember(orgId)
+          && hasModule(orgId, request.resource.data.module)
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if isMember(orgId)
+          && hasModule(orgId, resource.data.module)
+          && hasModule(orgId, request.resource.data.module)
+          && resource.data.createdBy == request.auth.uid;
+        allow delete: if isAdmin(orgId);
+      }
+
+      match /audit/{eventId} {
+        allow read: if isAdmin(orgId);
+        allow create: if isMember(orgId)
+          && request.resource.data.actorUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
