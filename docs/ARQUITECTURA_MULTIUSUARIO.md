@@ -52,7 +52,31 @@ No se debe permitir que una persona se convierta en administradora registrándos
 Se necesita el archivo `google-services.json` descargado del proyecto Firebase del propietario. No subir claves privadas de cuentas de servicio ni contraseñas al repositorio. El archivo de configuración Android identifica el proyecto; las reglas del servidor son las que protegen los datos.
 
 ## Estado de implementación
-Esta entrega añade la arquitectura documentada y reglas iniciales de seguridad. La APK existente todavía usa almacenamiento local y aún no está conectada a Firebase. La autenticación compartida, la consola de administración y la sincronización entre teléfonos se implementarán después de configurar el proyecto Firebase y validar las reglas.
+- La APK usa Firebase Authentication para iniciar sesión con correo y contraseña.
+- La aplicación consulta el documento de miembro antes de permitir el acceso.
+- El panel de administración permite crear cuentas de trabajador mediante una segunda instancia de Firebase Auth, sin cerrar la sesión del administrador.
+- El administrador puede activar/bloquear trabajadores y cambiar permisos por módulo.
+- La configuración Android de Firebase está en `app/google-services.json`.
+- La primera cuenta administradora debe aprovisionarse una sola vez desde Firebase Console, siguiendo los pasos siguientes.
+- Los registros de los módulos existentes todavía deben migrarse del almacenamiento local a Firestore para completar la sincronización y consulta centralizada entre teléfonos.
 
 ## Límites funcionales
 ElectroCalcPro se limita a documentación, inventario, inspecciones, mantenimiento, reportes y trazabilidad. No implementa cálculos operativos ni control/activación de circuitos de iniciación.
+
+
+## Preparación inicial obligatoria del administrador
+1. En Firebase Console, abre el proyecto `electrocalcpro-4d5c6`.
+2. En Authentication > Sign-in method, habilita Email/Password.
+3. En Authentication > Users, crea tu usuario administrador con tu correo y una contraseña segura. No compartas la contraseña con nadie.
+4. Copia el UID que Firebase asigna a ese usuario.
+5. Crea la base de datos Firestore en modo producción.
+6. Publica las reglas del archivo `firestore.rules`.
+7. En Firestore crea la colección/documento `organizations/electrocalcpro/members/{TU_UID}` con estos campos:
+   - `displayName`: tu nombre.
+   - `email`: el mismo correo creado en Authentication.
+   - `role`: `admin`.
+   - `active`: `true`.
+   - `modules`: mapa con `calculadora`, `voladuras`, `sistemas`, `inventario`, `seguridad`, `informes` y `historial`, todos en `true`.
+8. Abre ElectroCalcPro e inicia sesión con ese correo y contraseña. Aparecerá el módulo Administración.
+
+No crees el documento de administrador desde la APK ni permitas registros públicos. La primera asignación de rol administrador debe hacerse desde Firebase Console, fuera del dispositivo del trabajador.
