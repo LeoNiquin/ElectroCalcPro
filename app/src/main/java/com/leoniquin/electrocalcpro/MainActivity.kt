@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ElectroCalcProApp() {
-    var signedIn by remember { mutableStateOf(false) }
+    var member by remember { mutableStateOf<MemberAccess?>(null) }
     var selected by remember { mutableStateOf("Inicio") }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -67,10 +67,17 @@ private fun ElectroCalcProApp() {
         onSurface = White
     )) {
         Surface(Modifier.fillMaxSize(), color = Graphite) {
-            if (signedIn) {
-                MainScreen(selected, { selected = it }, { signedIn = false })
+            if (member != null) {
+                MainScreen(selected, { selected = it }, member!!) {
+                    com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+                    member = null
+                    selected = "Inicio"
+                }
             } else {
-                LoginScreen { signedIn = true }
+                CloudLoginScreen { access ->
+                    member = access
+                    selected = "Inicio"
+                }
             }
         }
     }
@@ -172,13 +179,15 @@ private fun LoginScreen(onContinue: () -> Unit) {
 }
 
 @Composable
-private fun MainScreen(selected: String, onSelect: (String) -> Unit, onLogout: () -> Unit) {
+private fun MainScreen(selected: String, onSelect: (String) -> Unit, member: MemberAccess, onLogout: () -> Unit) {
     Scaffold(
         containerColor = Graphite,
         bottomBar = {
             Column {
                 NavigationBar(containerColor = Panel) {
-                val tabs = listOf("Inicio", "Voladuras", "Seguridad", "Informes")
+                val tabs = listOf("Inicio", "Voladuras", "Seguridad", "Informes").filter { tab ->
+                    tab == "Inicio" || member.canOpen(tab.lowercase())
+                }
                 tabs.forEach { tab ->
                     val icon = when (tab) {
                         "Inicio" -> Icons.Filled.Home
@@ -228,15 +237,16 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, onLogout: (
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                val modules = listOf(
-                    "Calculadora" to Icons.Filled.Calculate,
-                    "Voladuras" to Icons.Filled.Assignment,
-                    "Sistemas" to Icons.Filled.Memory,
-                    "Inventario" to Icons.Filled.Inventory2,
-                    "Seguridad" to Icons.Filled.Security,
-                    "Informes" to Icons.Filled.Description,
-                    "Historial" to Icons.Filled.History
-                )
+                val modules = buildList {
+                    if (member.canOpen("calculadora")) add("Calculadora" to Icons.Filled.Calculate)
+                    if (member.canOpen("voladuras")) add("Voladuras" to Icons.Filled.Assignment)
+                    if (member.canOpen("sistemas")) add("Sistemas" to Icons.Filled.Memory)
+                    if (member.canOpen("inventario")) add("Inventario" to Icons.Filled.Inventory2)
+                    if (member.canOpen("seguridad")) add("Seguridad" to Icons.Filled.Security)
+                    if (member.canOpen("informes")) add("Informes" to Icons.Filled.Description)
+                    if (member.canOpen("historial")) add("Historial" to Icons.Filled.History)
+                    if (member.role == "admin") add("Administración" to Icons.Filled.AdminPanelSettings)
+                }
                 modules.chunked(2).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { (name, icon) ->
@@ -255,10 +265,22 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, onLogout: (
                     }
                     Spacer(Modifier.height(12.dp))
                 }
-            } else if (selected == "Calculadora") {
+            } else if (selected == "Calculadora" && member.canOpen("calculadora")) {
                 ElectricCalculatorScreen()
+            } else if (selected == "Administración" && member.role == "admin") {
+                AdminPanelScreen(member)
             } else {
-                ModulePage(selected)
+                val key = when (selected) {
+                    "Voladuras" -> "voladuras"
+                    "Sistemas" -> "sistemas"
+                    "Inventario" -> "inventario"
+                    "Seguridad" -> "seguridad"
+                    "Informes" -> "informes"
+                    "Historial" -> "historial"
+                    else -> ""
+                }
+                if (member.canOpen(key)) ModulePage(selected)
+                else Text("No tienes permiso para abrir este módulo.", color = MiningYellow)
             }
         }
     }
