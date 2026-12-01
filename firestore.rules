@@ -20,12 +20,6 @@ service cloud.firestore {
         && get(memberPath(orgId)).data.role == 'admin';
     }
 
-    function hasModule(orgId, moduleName) {
-      return isAdmin(orgId)
-        || (isMember(orgId)
-          && get(memberPath(orgId)).data.modules[moduleName] == true);
-    }
-
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid;
@@ -47,14 +41,10 @@ service cloud.firestore {
       }
 
       match /records/{recordId} {
-        allow read: if isMember(orgId)
-          && hasModule(orgId, resource.data.module);
+        allow read: if isMember(orgId);
         allow create: if isMember(orgId)
-          && hasModule(orgId, request.resource.data.module)
           && request.resource.data.createdBy == request.auth.uid;
         allow update: if isMember(orgId)
-          && hasModule(orgId, resource.data.module)
-          && hasModule(orgId, request.resource.data.module)
           && resource.data.createdBy == request.auth.uid;
         allow delete: if isAdmin(orgId);
       }
