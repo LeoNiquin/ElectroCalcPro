@@ -1,6 +1,19 @@
 package com.leoniquin.electrocalcpro
 
 import android.os.Bundle
+import android.content.ContentValues
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
@@ -81,11 +94,21 @@ private fun BrandHeader() {
     }
 }
 
+private fun passwordHash(password: String, salt: ByteArray): ByteArray {
+    val spec = PBEKeySpec(password.toCharArray(), salt, 120000, 256)
+    return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+}
+
 @Composable
 private fun LoginScreen(onContinue: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("electrocalc_account", android.content.Context.MODE_PRIVATE) }
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf(false) }
+    var confirmation by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var refresh by remember { mutableIntStateOf(0) }
+    val hasAccount = remember(refresh) { prefs.contains("username") && prefs.contains("salt") && prefs.contains("password_hash") }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -94,30 +117,57 @@ private fun LoginScreen(onContinue: () -> Unit) {
     ) {
         BrandHeader()
         Spacer(Modifier.height(34.dp))
-        Text("ACCESO A LA PLATAFORMA", color = MiningYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(if (hasAccount) "ACCESO A LA PLATAFORMA" else "CREA TU CUENTA LOCAL",
+            color = MiningYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Iniciar sesión", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text("Usuario") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = password, onValueChange = { password = it },
-                    label = { Text("Contraseña") }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                Button(onClick = { notice = true }, modifier = Modifier.fillMaxWidth().height(52.dp),
+                Text(if (hasAccount) "Iniciar sesión" else "Registrar administrador",
+                    color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(user, { user = it }, label = { Text("Usuario") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(password, { password = it }, label = { Text("Contraseña (mínimo 8 caracteres)") },
+                    singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                if (!hasAccount) {
+                    OutlinedTextField(confirmation, { confirmation = it }, label = { Text("Repetir contraseña") },
+                        singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                }
+                Button(onClick = {
+                    message = ""
+                    if (user.isBlank() || password.length < 8) {
+                        message = "Escribe un usuario y una contraseña de al menos 8 caracteres."
+                    } else if (hasAccount) {
+                        val savedUser = prefs.getString("username", "") ?: ""
+                        val salt = Base64.decode(prefs.getString("salt", ""), Base64.NO_WRAP)
+                        val expected = Base64.decode(prefs.getString("password_hash", ""), Base64.NO_WRAP)
+                        val actual = passwordHash(password, salt)
+                        if (user.trim() == savedUser && MessageDigest.isEqual(expected, actual)) onContinue()
+                        else message = "Usuario o contraseña incorrectos."
+                    } else if (password != confirmation) {
+                        message = "Las contraseñas no coinciden."
+                    } else {
+                        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                        val hash = passwordHash(password, salt)
+                        prefs.edit()
+                            .putString("username", user.trim())
+                            .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                            .putString("password_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+                            .apply()
+                        refresh++
+                        password = ""
+                        confirmation = ""
+                        message = "Cuenta local creada. Ya puedes iniciar sesión."
+                    }
+                }, modifier = Modifier.fillMaxWidth().height(52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MiningYellow, contentColor = Graphite),
                     shape = RoundedCornerShape(14.dp)) {
-                    Text("INGRESAR", fontWeight = FontWeight.Black)
+                    Text(if (hasAccount) "INGRESAR" else "CREAR CUENTA", fontWeight = FontWeight.Black)
                 }
-                if (notice) {
-                    Text("Acceso de demostración: la autenticación segura se integrará en una siguiente etapa.",
-                        color = MiningYellow, fontSize = 12.sp)
-                    TextButton(onClick = onContinue) { Text("Entrar a la demostración") }
-                }
+                if (message.isNotBlank()) Text(message, color = MiningYellow, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("REGISTRO Y CONTROL DOCUMENTAL MINERO", color = SoftGray, fontSize = 10.sp)
+        Text("La cuenta se guarda en este dispositivo. No es una cuenta en la nube.", color = SoftGray, fontSize = 10.sp)
     }
 }
 
@@ -227,6 +277,73 @@ private fun encodeRecords(records: List<SavedRecord>): String {
     return array.toString()
 }
 
+
+private fun exportReportPdf(context: android.content.Context, records: List<SavedRecord>): Boolean {
+    val document = PdfDocument()
+    val pageWidth = 595
+    val pageHeight = 842
+    val titlePaint = Paint().apply { textSize = 20f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); color = android.graphics.Color.BLACK }
+    val headerPaint = Paint().apply { textSize = 11f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); color = android.graphics.Color.DKGRAY }
+    val bodyPaint = Paint().apply { textSize = 10f; color = android.graphics.Color.BLACK }
+    var pageNumber = 1
+    var page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
+    var canvas = page.canvas
+    var y = 52f
+    canvas.drawText("ElectroCalcPro - Informe documental", 40f, y, titlePaint)
+    y += 24f
+    canvas.drawText("Generado: " + SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date()), 40f, y, bodyPaint)
+    y += 28f
+    fun newPage() {
+        document.finishPage(page)
+        pageNumber++
+        page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
+        canvas = page.canvas
+        y = 48f
+    }
+    canvas.drawText("REGISTROS: " + records.size, 40f, y, headerPaint)
+    y += 22f
+    if (records.isEmpty()) {
+        canvas.drawText("No hay registros guardados.", 40f, y, bodyPaint)
+    } else {
+        records.forEachIndexed { index, record ->
+            if (y > 770f) newPage()
+            canvas.drawText((index + 1).toString() + ". " + record.module + " - " + record.title.take(65), 40f, y, headerPaint)
+            y += 16f
+            val detailLines = (record.detail.ifBlank { "Sin detalle adicional." }).chunked(88)
+            detailLines.forEach { line ->
+                if (y > 790f) newPage()
+                canvas.drawText(line, 52f, y, bodyPaint)
+                y += 13f
+            }
+            if (y > 790f) newPage()
+            canvas.drawText("Fecha: " + record.date, 52f, y, bodyPaint)
+            y += 20f
+        }
+    }
+    document.finishPage(page)
+    return try {
+        val fileName = "ElectroCalcPro_Informe_" + SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date()) + ".pdf"
+        val output = if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/ElectroCalcPro")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Files.getContentUri("external"), values)
+                ?: throw IllegalStateException("No se pudo crear el archivo PDF")
+            context.contentResolver.openOutputStream(uri) ?: throw IllegalStateException("No se pudo abrir el archivo PDF")
+        } else {
+            java.io.FileOutputStream(java.io.File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), fileName))
+        }
+        output.use { document.writeTo(it) }
+        true
+    } catch (_: Exception) {
+        false
+    } finally {
+        document.close()
+    }
+}
+
 @Composable
 private fun ModulePage(title: String) {
     val context = LocalContext.current
@@ -289,6 +406,18 @@ private fun ModulePage(title: String) {
                     }
                 }
             }
+        }
+    }
+    if (title == "Informes") {
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = {
+            val ok = exportReportPdf(context, records)
+            Toast.makeText(context, if (ok) "Informe PDF guardado en Documentos/ElectroCalcPro" else "No se pudo generar el PDF", Toast.LENGTH_LONG).show()
+        }, modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = MiningYellow, contentColor = Graphite)) {
+            Icon(Icons.Filled.PictureAsPdf, null)
+            Spacer(Modifier.width(8.dp))
+            Text("EXPORTAR INFORME PDF", fontWeight = FontWeight.Bold)
         }
     }
     Spacer(Modifier.height(12.dp))
