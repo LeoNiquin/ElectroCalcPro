@@ -386,6 +386,15 @@ private fun ModulePage(title: String) {
     var name by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf("") }
     var expandedInfo by remember(title) { mutableStateOf(-1) }
+    var approvedDesign by remember(title) { mutableStateOf("") }
+    var designReference by remember(title) { mutableStateOf("") }
+    var authorizedReviewer by remember(title) { mutableStateOf("") }
+    var arranqueRecord by remember(title) { mutableStateOf("") }
+    var rompeBocaRecord by remember(title) { mutableStateOf("") }
+    var ayudasRecord by remember(title) { mutableStateOf("") }
+    var cuadradoresRecord by remember(title) { mutableStateOf("") }
+    var techoRecord by remember(title) { mutableStateOf("") }
+    var pisoRecord by remember(title) { mutableStateOf("") }
 
     val info: List<Triple<String, String, String>> = when (title) {
         "Voladuras" -> listOf(
@@ -451,6 +460,60 @@ private fun ModulePage(title: String) {
                 }
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (title == "Voladuras") {
+        Spacer(Modifier.height(12.dp))
+        Text("FICHA DOCUMENTAL DEL DISEÑO APROBADO", color = MiningYellow, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("Transcribe los datos únicamente desde el documento técnico aprobado. La aplicación no calcula, ajusta ni valida medidas de voladura.", color = SoftGray, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(approvedDesign, { approvedDesign = it }, label = { Text("Código / nombre del diseño aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(designReference, { designReference = it }, label = { Text("Documento o versión de referencia") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("MEDIDAS TRANSCRITAS DEL DOCUMENTO", color = MiningYellow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Registra cada dato tal como figura en el diseño autorizado. No se realizan comparaciones ni recomendaciones automáticas.", color = SoftGray, fontSize = 11.sp)
+                OutlinedTextField(arranqueRecord, { arranqueRecord = it }, label = { Text("Arranque — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(rompeBocaRecord, { rompeBocaRecord = it }, label = { Text("Rompe boca — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(ayudasRecord, { ayudasRecord = it }, label = { Text("Ayudas — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(cuadradoresRecord, { cuadradoresRecord = it }, label = { Text("Cuadradores — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(techoRecord, { techoRecord = it }, label = { Text("Techo — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(pisoRecord, { pisoRecord = it }, label = { Text("Piso — dato aprobado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(authorizedReviewer, { authorizedReviewer = it }, label = { Text("Responsable autorizado que revisó") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(
+                    onClick = {
+                        if (approvedDesign.isNotBlank() && designReference.isNotBlank() && authorizedReviewer.isNotBlank()) {
+                            val detailText = listOf(
+                                "Documento: $designReference",
+                                "Arranque: ${arranqueRecord.ifBlank { "No consignado" }}",
+                                "Rompe boca: ${rompeBocaRecord.ifBlank { "No consignado" }}",
+                                "Ayudas: ${ayudasRecord.ifBlank { "No consignado" }}",
+                                "Cuadradores: ${cuadradoresRecord.ifBlank { "No consignado" }}",
+                                "Techo: ${techoRecord.ifBlank { "No consignado" }}",
+                                "Piso: ${pisoRecord.ifBlank { "No consignado" }}",
+                                "Revisado por: $authorizedReviewer",
+                                "Constancia: datos transcritos; la app no calcula ni valida parámetros operativos."
+                            ).joinToString("\\n")
+                            val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
+                            val updated = listOf(SavedRecord(approvedDesign.trim(), detailText, title, date)) + records
+                            records = updated
+                            prefs.edit().putString("records", encodeRecords(updated)).apply()
+                            approvedDesign = ""; designReference = ""; authorizedReviewer = ""
+                            arranqueRecord = ""; rompeBocaRecord = ""; ayudasRecord = ""
+                            cuadradoresRecord = ""; techoRecord = ""; pisoRecord = ""
+                            Toast.makeText(context, "Ficha documental guardada", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    enabled = approvedDesign.isNotBlank() && designReference.isNotBlank() && authorizedReviewer.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = MiningYellow, contentColor = Graphite)
+                ) {
+                    Icon(Icons.Filled.Save, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("GUARDAR FICHA DOCUMENTAL", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 
