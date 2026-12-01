@@ -55,7 +55,16 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ElectroCalcProApp() {
-    var member by remember { mutableStateOf<MemberAccess?>(null) }
+    // Modo de prueba sin autenticación: acceso local directo.
+    var member by remember { mutableStateOf<MemberAccess?>(
+        MemberAccess(
+            uid = "local-demo",
+            displayName = "Usuario de prueba",
+            email = "prueba@electrocalcpro.local",
+            role = "worker",
+            active = true
+        )
+    ) }
     var selected by remember { mutableStateOf("Inicio") }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -69,8 +78,7 @@ private fun ElectroCalcProApp() {
         Surface(Modifier.fillMaxSize(), color = Graphite) {
             if (member != null) {
                 MainScreen(selected, { selected = it }, member!!) {
-                    com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
-                    member = null
+                    // En esta versión de prueba no hay sesión que cerrar.
                     selected = "Inicio"
                 }
             } else {
