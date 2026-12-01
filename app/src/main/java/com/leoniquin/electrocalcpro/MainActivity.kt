@@ -186,7 +186,7 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, member: Mem
             Column {
                 NavigationBar(containerColor = Panel) {
                 val tabs = listOf("Inicio", "Voladuras", "Seguridad", "Informes").filter { tab ->
-                    tab == "Inicio" || member.canOpen(tab.lowercase())
+                    true
                 }
                 tabs.forEach { tab ->
                     val icon = when (tab) {
@@ -238,13 +238,13 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, member: Mem
                 }
                 Spacer(Modifier.height(18.dp))
                 val modules = buildList {
-                    if (member.canOpen("calculadora")) add("Calculadora" to Icons.Filled.Calculate)
-                    if (member.canOpen("voladuras")) add("Voladuras" to Icons.Filled.Assignment)
-                    if (member.canOpen("sistemas")) add("Sistemas" to Icons.Filled.Memory)
-                    if (member.canOpen("inventario")) add("Inventario" to Icons.Filled.Inventory2)
-                    if (member.canOpen("seguridad")) add("Seguridad" to Icons.Filled.Security)
-                    if (member.canOpen("informes")) add("Informes" to Icons.Filled.Description)
-                    if (member.canOpen("historial")) add("Historial" to Icons.Filled.History)
+                    add("Calculadora" to Icons.Filled.Calculate)
+                    add("Voladuras" to Icons.Filled.Assignment)
+                    add("Sistemas" to Icons.Filled.Memory)
+                    add("Inventario" to Icons.Filled.Inventory2)
+                    add("Seguridad" to Icons.Filled.Security)
+                    add("Informes" to Icons.Filled.Description)
+                    add("Historial" to Icons.Filled.History)
                     if (member.role == "admin") add("Administración" to Icons.Filled.AdminPanelSettings)
                 }
                 modules.chunked(2).forEach { row ->
@@ -265,7 +265,7 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, member: Mem
                     }
                     Spacer(Modifier.height(12.dp))
                 }
-            } else if (selected == "Calculadora" && member.canOpen("calculadora")) {
+            } else if (selected == "Calculadora") {
                 ElectricCalculatorScreen()
             } else if (selected == "Administración" && member.role == "admin") {
                 AdminPanelScreen(member)
@@ -279,8 +279,7 @@ private fun MainScreen(selected: String, onSelect: (String) -> Unit, member: Mem
                     "Historial" -> "historial"
                     else -> ""
                 }
-                if (member.canOpen(key)) ModulePage(selected)
-                else Text("No tienes permiso para abrir este módulo.", color = MiningYellow)
+                ModulePage(selected)
             }
         }
     }
