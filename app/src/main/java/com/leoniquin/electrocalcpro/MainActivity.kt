@@ -475,8 +475,18 @@ private fun ModulePage(title: String) {
 
     if (title == "Voladuras") {
         Spacer(Modifier.height(12.dp))
-        Text("CALCULADORA · REGISTRO DE MEDIDAS", color = MiningYellow, fontSize = 14.sp, fontWeight = FontWeight.Black)
-        Text("Ingresa y consulta los valores tal como aparecen en el diseño técnico autorizado. Esta pantalla no genera medidas ni progresiones automáticas.", color = SoftGray, fontSize = 12.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF3A2D0B)), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = MiningYellow)
+                    Text("IMPORTANTE · SEGURIDAD EN VOLADURAS", color = MiningYellow, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                }
+                Text("Registra únicamente los datos que figuran en el diseño técnico aprobado. No improvises ni modifiques medidas. Si encuentras diferencias o dudas, detén el trabajo y consulta al responsable autorizado. La ejecución requiere autorización y supervisión competente.", color = White, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("CALCULADORA · CONSULTA DE MEDIDAS", color = MiningYellow, fontSize = 14.sp, fontWeight = FontWeight.Black)
+        Text("Vista tipo calculadora para copiar, consultar y guardar los valores del documento aprobado. Cada casilla es independiente: la aplicación no calcula progresiones ni recomienda medidas.", color = SoftGray, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
